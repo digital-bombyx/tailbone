@@ -1,6 +1,6 @@
 {
   "name": "tailbone",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "JavaScript deobfuscator CLI: decodes obfuscator.io string arrays, unpacks webpack bundles and restores readable code (webcrack + wakaru), with optional variable renaming by a local LLM (humanify).",
   "type": "module",
   "bin": {
