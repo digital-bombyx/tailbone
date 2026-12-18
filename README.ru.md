@@ -23,7 +23,13 @@ decode → webcrack → wakaru → humanify (--ai)
 
 ## Установка
 
-Нужен Node.js 20+. Для `--ai` ещё Rust (cargo) — чтобы собрать humanify.
+Нужен Node.js 20+.
+
+**Из релиза** (Rust не нужен): скачай архив для своей ОС из
+[Releases](https://github.com/digital-bombyx/tailbone/releases), распакуй и выполни
+`npm install`. `bin/humanify` в нём уже собран.
+
+**Из исходников:** для `--ai` ещё нужен Rust (cargo) — чтобы собрать humanify.
 
 ```
 git clone https://github.com/digital-bombyx/tailbone
