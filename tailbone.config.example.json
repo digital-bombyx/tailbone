@@ -1,0 +1,15 @@
+{
+  "llm": {
+    "url": "http://127.0.0.1:8080/v1",
+    "model": "your-model.gguf",
+    "apiKey": "local",
+    "server": "",
+    "modelPath": "",
+    "ctx": 8192,
+    "threads": 6,
+    "contextSize": 500,
+    "timeoutSeconds": 1800,
+    "think": false,
+    "extraBody": {}
+  }
+}
