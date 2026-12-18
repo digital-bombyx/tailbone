@@ -27,10 +27,12 @@ impl LlmRenamer {
     }
 }
 
-/// Names produced by minifiers/obfuscators: `_0x4b9e46`, `a`, `e1`.
+/// Names produced by minifiers/obfuscators: `_0x4b9e46`, `a0_0x2d50db`, `a`, `e1`.
 fn is_generated_name(name: &str) -> bool {
+    // `_0x4b9e46` for locals, `a0_0x2d50db` for globals with rename-globals
     let hex = name
-        .strip_prefix("_0x")
+        .rfind("_0x")
+        .map(|i| &name[i + 3..])
         .is_some_and(|rest| !rest.is_empty() && rest.chars().all(|c| c.is_ascii_hexdigit()));
     hex || name.chars().count() <= 2
 }
@@ -128,6 +130,8 @@ mod tests {
         assert!(super::is_generated_name("_0x4b9e46"));
         assert!(super::is_generated_name("e"));
         assert!(super::is_generated_name("t1"));
+        assert!(super::is_generated_name("a0_0x2d50db"));
+        assert!(!super::is_generated_name("value_0xZ"));
         assert!(!super::is_generated_name("aspectRatio"));
         assert!(!super::is_generated_name("_0xZZ"));
     }

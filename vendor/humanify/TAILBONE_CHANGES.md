@@ -11,6 +11,6 @@ This is a modified copy of [humanify](https://github.com/jehna/humanify) v3.1.1
 - `src/llm/http.rs` — fields of the JSON object in the `HUMANIFY_EXTRA_BODY`
   environment variable are merged into every request body (e.g.
   `{"chat_template_kwargs":{"enable_thinking":false}}`).
-- `src/llm/renamer.rs` — for generated names (`_0x4b9e46`, `e`, `t1`) the prompt no
+- `src/llm/renamer.rs` — for generated names (`_0x4b9e46`, `a0_0x2d50db`, `e`, `t1`) the prompt no
   longer says "return it unchanged if meaningful", and the request is retried once
   if the model echoes the same name back.

@@ -104,7 +104,7 @@ A modified copy of humanify v3.1.1 lives in `vendor/humanify`
   (`<Foo />`) is always renamed with a capital letter;
 - `src/llm/http.rs` — fields from the `HUMANIFY_EXTRA_BODY` environment variable (a JSON
   object) are merged into every request;
-- `src/llm/renamer.rs` — for generated names (`_0x4b9e46`, `e`, `t1`) the prompt no longer
+- `src/llm/renamer.rs` — for generated names (`_0x4b9e46`, `a0_0x2d50db`, `e`, `t1`) the prompt no longer
   says "return it unchanged if meaningful", since small models just echo `_0x…` back. If the
   model still returns the same name, the request is retried once.
 
