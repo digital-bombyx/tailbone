@@ -4,7 +4,9 @@
 
 # tailbone
 
-Деобфускация и разбор JS-бандлов одной командой.
+Deobfuscate, unpack and rename minified JavaScript — locally, with one command.
+
+**English** · [Русский](README.ru.md)
 
 </div>
 
@@ -12,106 +14,104 @@
 decode → webcrack → wakaru → humanify (--ai)
 ```
 
-| Этап | Что делает |
+| Stage | What it does |
 |---|---|
-| decode | расшифровывает «массив строк» obfuscator.io: исполняет в `vm` только массив, расшифровщик и IIFE вращения, подставляет строки через AST. Работает и на коде с JSX |
-| webcrack | остальная деобфускация и чистка (npm `webcrack`) |
-| wakaru | современный синтаксис, `--unpack` раскладывает бандл на модули (npm `wakaru`) |
-| humanify | переименование переменных локальной моделью (`bin/humanify.exe`, собран из исходников humanify v3) |
+| decode | decodes obfuscator.io string arrays: runs only the array, the decoder and the rotation IIFE in a `vm` sandbox, then inlines the strings through the AST. Works on code that already contains JSX |
+| webcrack | the rest of deobfuscation and cleanup (npm `webcrack`) |
+| wakaru | modern syntax recovery; `--unpack` splits a bundle into modules (npm `wakaru`) |
+| humanify | renames variables with a local LLM (`bin/humanify`, built from a modified humanify v3) |
 
-## Установка
+## Install
 
-Нужен Node.js 20+. Для `--ai` ещё Rust (cargo) — чтобы собрать humanify.
+Requires Node.js 20+. For `--ai` you also need Rust (cargo) to build humanify.
 
 ```
 git clone https://github.com/digital-bombyx/tailbone
 cd tailbone
 npm install
-npm run build        # только для --ai: собирает vendor/humanify в bin/
+npm run build        # only for --ai: builds vendor/humanify into bin/
 ```
 
-## Запуск
+## Usage
 
 ```
-node src/cli.js <input.js> [опции]
-tailbone.cmd <input.js> [опции]
+node src/cli.js <input.js> [options]
+tailbone.cmd <input.js> [options]
 ```
 
-### Глобальная команда
+### Global command
 
-Чтобы запускать `tailbone` из любой папки, выбери один из вариантов.
+To run `tailbone` from any folder, pick one:
 
-**npm link** (рекомендуется): npm создаст глобальную команду по полю `bin` из `package.json`.
+**npm link** (recommended): npm creates a global command from the `bin` field of `package.json`.
 
 ```
 cd tailbone
 npm link
 ```
 
-Убрать: `npm unlink -g tailbone`.
+Remove it with `npm unlink -g tailbone`.
 
-**Папка в PATH**: в PATH попадёт `tailbone.cmd`.
+**Add the folder to PATH** (Windows): puts `tailbone.cmd` on PATH.
 
 ```powershell
 [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ';C:\path\to\tailbone', 'User')
 ```
 
-После любого из вариантов перезапусти терминал, затем проверь: `tailbone --help`.
+Restart the terminal afterwards and check `tailbone --help`.
 
-### Опции
+### Options
 
-- `-o <путь>` — результат (по умолчанию `<имя>.tb.js`, с `--unpack` — папка `<имя>.tb/`)
-- `-u, --unpack` — разложить бандл на модули
-- `--ai` — переименовать переменные моделью, `--dry-run` — только показать команду humanify
-- `--level minimal|standard|aggressive` — уровень wakaru
-- `--keep` — оставить промежуточные файлы этапов
-- `--no-decode`, `--no-webcrack`, `--no-wakaru` — пропустить этап
+- `-o <path>` — output (default `<name>.tb.js`; with `--unpack`, folder `<name>.tb/`)
+- `-u, --unpack` — split the bundle into modules
+- `--ai` — rename variables with the model; `--dry-run` only prints the humanify command
+- `--level minimal|standard|aggressive` — wakaru rewrite level
+- `--keep` — keep intermediate files of each stage
+- `--no-decode`, `--no-webcrack`, `--no-wakaru` — skip a stage
 
-## Модель (`--ai`)
+## Model (`--ai`)
 
-Скопируй `tailbone.config.example.json` в `tailbone.config.json` и впиши свою модель
-(`tailbone.config.json` не попадает в git). humanify ходит в OpenAI-совместимый сервер по `llm.url`.
+Copy `tailbone.config.example.json` to `tailbone.config.json` and set your model
+(`tailbone.config.json` is git-ignored). humanify talks to an OpenAI-compatible server at `llm.url`.
 
-- Если сервер уже запущен (llama.cpp `llama-server`, Jan Local API Server и т.п.) — достаточно поправить `url` и `model`.
-- Если задать `llm.server` (путь к `llama-server.exe`), tailbone сам запустит его с `llm.modelPath` и остановит после работы.
+- If a server is already running (llama.cpp `llama-server`, Jan Local API Server, etc.), just set `url` and `model`.
+- If you set `llm.server` (path to `llama-server`), tailbone starts it with `llm.modelPath` and stops it when done.
 
-Модель должна уметь выключать рассуждения через шаблон чата (`enable_thinking`).
-Проверено на `DeepSeek-V4-Pro-Qwen3.5-4B` (Q4_K_M). У некоторых сборок Qwen3.5 рассуждения
-в шаблоне включены жёстко — с ними каждое имя занимает 15–90 с вместо ~5 с.
+The model must be able to turn reasoning off through its chat template (`enable_thinking`).
+Tested with `DeepSeek-V4-Pro-Qwen3.5-4B` (Q4_K_M). Some Qwen3.5 builds hard-code reasoning in
+the template — with them each name takes 15–90 s instead of ~5 s.
 
-Рассуждения модели выключены (`llm.think: false`): tailbone добавляет в каждый запрос
-`chat_template_kwargs: {"enable_thinking": false}`. Иначе «думающая» модель вроде Qwen3
-пишет сотни токенов ради одного имени. Любые другие поля запроса можно задать в
-`llm.extraBody`, например `{"temperature": 0.2}`.
+Reasoning is disabled by default (`llm.think: false`): tailbone adds
+`chat_template_kwargs: {"enable_thinking": false}` to every request, otherwise a "thinking"
+model like Qwen3 writes hundreds of tokens for a single name. Any other request fields go to
+`llm.extraBody`, e.g. `{"temperature": 0.2}`.
 
 ## humanify
 
-Исходники humanify v3.1.1 лежат в `vendor/humanify` с правками для tailbone
-(подробно — `vendor/humanify/TAILBONE_CHANGES.md`):
+A modified copy of humanify v3.1.1 lives in `vendor/humanify`
+(details in `vendor/humanify/TAILBONE_CHANGES.md`):
 
-- `src/rename/walker.rs` — парсер понимает JSX, а переменные, используемые как JSX-тег
-  (`<Foo />`), всегда переименовываются с заглавной буквы;
-- `src/llm/http.rs` — поля из переменной окружения `HUMANIFY_EXTRA_BODY` (JSON-объект)
-  добавляются в каждый запрос к модели;
-- `src/llm/renamer.rs` — для сгенерированных имён (`_0x4b9e46`, `e`, `t1`) из промпта
-  убрано «верни имя без изменений, если оно осмысленное»: маленькие модели иначе
-  просто возвращают `_0x…` обратно. Если модель всё же вернула то же имя, делается
-  один повторный запрос.
+- `src/rename/walker.rs` — the parser accepts JSX, and a binding used as a JSX tag
+  (`<Foo />`) is always renamed with a capital letter;
+- `src/llm/http.rs` — fields from the `HUMANIFY_EXTRA_BODY` environment variable (a JSON
+  object) are merged into every request;
+- `src/llm/renamer.rs` — for generated names (`_0x4b9e46`, `e`, `t1`) the prompt no longer
+  says "return it unchanged if meaningful", since small models just echo `_0x…` back. If the
+  model still returns the same name, the request is retried once.
 
-Сборка: `npm run build` (cargo, 4 потока) — бинарник появится в `bin/`.
+Build: `npm run build` (cargo, 4 jobs) — the binary goes to `bin/`.
 
-## Скорость `--ai`
+## `--ai` speed
 
-Один запрос к модели на каждую переменную. DeepSeek-V4-Pro-Qwen3.5-4B без рассуждений
-на встроенной графике — около 5 с на переменную (модуль из 17 переменных — 1,5 мин).
-Бандл на тысячи переменных займёт часы, так что `--ai` разумно запускать на отдельных
-модулях после `-u`.
+One model request per variable. DeepSeek-V4-Pro-Qwen3.5-4B without reasoning on an
+integrated GPU takes about 5 s per variable (a 17-variable module in 1.5 min). A bundle with
+thousands of variables takes hours, so run `--ai` on individual modules after `-u`.
 
-## Благодарности и лицензии
+## Credits and licenses
 
-tailbone — MIT (см. `LICENSE`). Он стоит на плечах:
+tailbone is MIT-licensed (see `LICENSE`). It stands on the shoulders of:
 
-- [webcrack](https://github.com/j4k0xb/webcrack) — MIT, npm-зависимость;
-- [wakaru](https://github.com/pionxzh/wakaru) — Apache-2.0, npm-зависимость;
-- [humanify](https://github.com/jehna/humanify) — MIT, изменённая копия в `vendor/humanify`
-  (лицензия — `vendor/humanify/LICENSE`, изменения — `vendor/humanify/TAILBONE_CHANGES.md`).
+- [webcrack](https://github.com/j4k0xb/webcrack) — MIT, npm dependency;
+- [wakaru](https://github.com/pionxzh/wakaru) — Apache-2.0, npm dependency;
+- [humanify](https://github.com/jehna/humanify) — MIT, modified copy in `vendor/humanify`
+  (license in `vendor/humanify/LICENSE`, changes in `vendor/humanify/TAILBONE_CHANGES.md`).
