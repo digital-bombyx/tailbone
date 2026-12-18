@@ -79,12 +79,15 @@ Copy `tailbone.config.example.json` to `tailbone.config.json` and set your model
 
 The model must be able to turn reasoning off through its chat template (`enable_thinking`).
 Tested with `DeepSeek-V4-Pro-Qwen3.5-4B` (Q4_K_M). Some Qwen3.5 builds hard-code reasoning in
-the template — with them each name takes 15–90 s instead of ~5 s.
+the template and get much slower.
 
 Reasoning is disabled by default (`llm.think: false`): tailbone adds
 `chat_template_kwargs: {"enable_thinking": false}` to every request, otherwise a "thinking"
 model like Qwen3 writes hundreds of tokens for a single name. Any other request fields go to
 `llm.extraBody`, e.g. `{"temperature": 0.2}`.
+
+humanify makes one model request per variable, so for large bundles run `--ai` on
+individual modules after `-u`.
 
 ## humanify
 
@@ -100,12 +103,6 @@ A modified copy of humanify v3.1.1 lives in `vendor/humanify`
   model still returns the same name, the request is retried once.
 
 Build: `npm run build` (cargo, 4 jobs) — the binary goes to `bin/`.
-
-## `--ai` speed
-
-One model request per variable. DeepSeek-V4-Pro-Qwen3.5-4B without reasoning on an
-integrated GPU takes about 5 s per variable (a 17-variable module in 1.5 min). A bundle with
-thousands of variables takes hours, so run `--ai` on individual modules after `-u`.
 
 ## Credits and licenses
 
