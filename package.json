@@ -1,19 +1,20 @@
 {
   "name": "tailbone",
   "version": "0.1.1",
-  "description": "JavaScript deobfuscator CLI: decodes obfuscator.io string arrays, unpacks webpack bundles and restores readable code (webcrack + wakaru), with optional variable renaming by a local LLM (humanify).",
+  "description": "JavaScript deobfuscator CLI: decodes obfuscator.io string arrays, unflattens control flow, unpacks eval layers and webpack bundles, lifts bytecode VMs back to code (experimental) and traces samples in a sandbox. Optional variable renaming by a local LLM.",
   "type": "module",
   "bin": {
     "tailbone": "src/cli.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "dependencies": {
     "@babel/generator": "^8.1.8",
     "@babel/parser": "^8.1.8",
     "@babel/traverse": "^8.1.8",
     "@babel/types": "^8.1.8",
+    "isolated-vm": "^6.2.0",
     "wakaru": "^1.18.0",
     "webcrack": "^2.16.0"
   },
@@ -42,7 +43,8 @@
     "cli"
   ],
   "scripts": {
-    "build": "node scripts/build-humanify.js"
+    "build": "node scripts/build-humanify.js",
+    "test": "node --test test/*.test.js"
   },
   "files": [
     "src",

@@ -1,6 +1,8 @@
 node_modules/
 *.tb.js
 *.tb/
+*.trace/
+*.vm.txt
 
 # собирается из vendor/humanify: npm run build
 bin/*
@@ -9,3 +11,4 @@ vendor/humanify/target/
 
 # личные настройки модели; шаблон — tailbone.config.example.json
 tailbone.config.json
+*.har

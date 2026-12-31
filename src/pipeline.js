@@ -5,19 +5,52 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { webcrack } from 'webcrack';
 import { decodeStringArrays } from './decode.js';
+import { unpackEval } from './unpack-eval.js';
+import { removeAntiDebug } from './antidebug.js';
+import { cleanFlow } from './flow-object.js';
+import { unflatten } from './unflatten.js';
+import { devirtualize } from './devirt.js';
+import { parseCode } from './ast.js';
 
 const require = createRequire(import.meta.url);
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const log = (...a) => console.error('[tailbone]', ...a);
 
-// 1. массив строк obfuscator.io
-export function stageDecode(code) {
-  const r = decodeStringArrays(code);
-  if (r.error) log('decode: пропущено —', r.error);
-  else if (r.decoded) log(`decode: расшифровано строк ${r.decoded} (${r.decoders.join(', ')})`);
-  else log('decode: массива строк obfuscator.io не найдено');
-  return r.code;
+// 1. свои проходы. Каждый открывает работу другим (в eval лежит новый массив строк и т.д.),
+// поэтому повторяем, пока код меняется. Сбой прохода не портит результат остальных.
+const PASSES = {
+  decode: c => { const r = decodeStringArrays(c); return { ...r, n: r.decoded, msg: `расшифровано строк ${r.decoded} (${(r.decoders ?? []).join(', ')})` }; },
+  eval: c => { const r = unpackEval(c); return { ...r, n: r.unpacked, msg: `развёрнуто eval/Function: ${r.unpacked}` }; },
+  antidebug: c => { const r = removeAntiDebug(c); return { ...r, n: r.removed, msg: `убрано ловушек: ${r.removed}` }; },
+  flow: c => { const r = cleanFlow(c); return { ...r, n: r.inlined + r.dead, msg: `раскрыто объектов control flow: ${r.inlined}, убрано мёртвых веток: ${r.dead}` }; },
+  unflatten: c => { const r = unflatten(c); return { ...r, n: r.flattened, msg: `распрямлено диспетчеров: ${r.flattened}` }; },
+  vm: (c, { observe }) => { const r = devirtualize(c, { observe }); return { ...r, n: r.done.length, msg: `снята виртуализация: ${r.done.map(d => `${d.name} (команд ${d.ops})`).join(', ')}${r.done.some(d => d.observed) ? '; часть байткода взята из запуска в --trace' : ''}` }; },
+};
+
+export function stageStatic(code, { skip = new Set(), maxRounds = 6, observe = null } = {}) {
+  const listings = [], warned = new Set();
+  let total = 0;
+  const warn = m => { if (!warned.has(m)) { warned.add(m); log(m); } };
+  for (let round = 0; round < maxRounds; round++) {
+    let changed = false;
+    for (const [name, pass] of Object.entries(PASSES)) {
+      if (skip.has(name)) continue;
+      let r;
+      try {
+        r = pass(code, { observe });
+        if (r.n) parseCode(r.code);
+      } catch (e) { warn(`${name}: пропущено — ${e.message.split('\n')[0]}`); continue; }
+      if (r.error) warn(`${name}: ${r.error}`);
+      for (const f of r.failed ?? []) warn(`${name}: не снято — ${f}`);
+      if (!r.n) continue;
+      log(`${name}: ${r.msg}`);
+      if (r.done) listings.push(...r.done);
+      code = r.code; total += r.n; changed = true;
+    }
+    if (!changed) break;
+  }
+  return { code, total, listings };
 }
 
 // 2. webcrack: остальная деобфускация и чистка. Падает — оставляем как было.
@@ -30,6 +63,28 @@ export async function stageWebcrack(code) {
     log('webcrack: пропущено —', e.message.split('\n')[0]);
     return code;
   }
+}
+
+// Порядок важен: webcrack узнаёт антиотладку и control flow obfuscator.io по нетронутому коду
+// и только если сам нашёл массив строк. Поэтому сначала он, а свои проходы добирают остальное.
+export async function deobfuscate(code, { skip = new Set(), useWebcrack = true, observe = null } = {}) {
+  const listings = [];
+  const onlyEval = new Set([...Object.keys(PASSES).filter(n => n !== 'eval'), ...skip]);
+  const crack = async c => useWebcrack ? await stageWebcrack(c) : c;
+  // в eval может лежать ещё один обфусцированный слой — webcrack должен увидеть и его
+  for (let i = 0; i < 5; i++) {
+    code = await crack(code);
+    const r = stageStatic(code, { skip: onlyEval, maxRounds: 1 });
+    code = r.code;
+    if (!r.total) break;
+  }
+  for (let i = 0; i < 3; i++) {
+    const r = stageStatic(code, { skip, observe });
+    listings.push(...r.listings);
+    if (!r.total) break;
+    code = await crack(r.code);
+  }
+  return { code, listings };
 }
 
 // 3. wakaru: современный синтаксис, распаковка бандла
